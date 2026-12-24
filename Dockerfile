@@ -1,4 +1,4 @@
-FROM quay.io/ascend/vllm-ascend:v0.23.0-a5-with-evalscope
+FROM quay.io/ascend/vllm-ascend:v0.23.0
 
 LABEL org.opencontainers.image.title="icpt" \
       org.opencontainers.image.version="1.0.0" \
