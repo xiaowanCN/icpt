@@ -10,4 +10,4 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project.scripts]
-icpt.single.model.infer = "icpt.single.model.infer:main"
+"icpt.single.model.infer" = "icpt.single.model.infer:main"

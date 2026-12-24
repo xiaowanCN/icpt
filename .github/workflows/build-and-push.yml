@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       image_tag:
-        description: 'Image tag (e.g., v0.23.0-a5-with-evalscope-single-infer, latest)'
+        description: 'Image tag (e.g., v0.23.0-with-evalscope-single-infer, latest)'
         required: true
         default: 'latest'
       ref:
