@@ -1,0 +1,13 @@
+[project]
+name = "icpt"
+version = "1.0.0"
+description = "ICPT vLLM-Ascend single node inference starter SDK"
+requires-python = ">=3.9"
+dependencies = []
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project.scripts]
+icpt.single.model.infer = "icpt.single.model.infer:main"
