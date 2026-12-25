@@ -66,7 +66,7 @@ VLLM_ENV = {
     "OMP_PROC_BIND": "false",
     "OMP_NUM_THREADS": "10",
     "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
-    "HCCL_BUFFSIZE": "",
+    "HCCL_BUFFSIZE": "512",
     "TASK_QUEUE_ENABLE": "1",
     "HCCL_OP_EXPANSION_MODE": "AIV",
     "VLLM_USE_V1": "1",
