@@ -49,9 +49,15 @@ from typing import Any, Iterable
 VLLM_HOST = "0.0.0.0"
 VLLM_PORT = 8077
 TP = 2
-MAX_NUM_SEQS = 8
-MAX_MODEL_LEN = 1024
-GPU_MEMORY_UTILIZATION = 0.92
+MAX_NUM_SEQS = 32
+MAX_MODEL_LEN = 133000
+MAX_NUM_BATCHED_TOKENS = 8096
+GPU_MEMORY_UTILIZATION = 0.90
+REASONING_PARSER = "qwen3"
+NO_ENABLE_PREFIX_CACHING = True
+SPECULATIVE_CONFIG = '{"method": "qwen3_5_mtp", "num_speculative_tokens": 3, "enforce_eager": true}'
+COMPILATION_CONFIG = '{"cudagraph_mode": "FULL_DECODE_ONLY"}'
+ADDITIONAL_CONFIG = '{"enable_cpu_binding": true}'
 
 # environment variables set before launching vllm serve
 # ASCEND_RT_VISIBLE_DEVICES / GLOO_SOCKET_IFNAME / HCCL_IF_IP / VLLM_HOST_IP
@@ -60,7 +66,7 @@ VLLM_ENV = {
     "OMP_PROC_BIND": "false",
     "OMP_NUM_THREADS": "10",
     "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
-    "HCCL_BUFFSIZE": "256",
+    "HCCL_BUFFSIZE": "",
     "TASK_QUEUE_ENABLE": "1",
     "HCCL_OP_EXPANSION_MODE": "AIV",
     "VLLM_USE_V1": "1",
@@ -179,6 +185,7 @@ def build_vllm_command(
     port: int,
     max_num_seqs: int,
     max_model_len: int,
+    max_num_batched_tokens: int,
     gpu_memory_utilization: float,
 ) -> list[str]:
     return [
@@ -192,8 +199,14 @@ def build_vllm_command(
         "--seed", "1024",
         "--max-num-seqs", str(max_num_seqs),
         "--max-model-len", str(max_model_len),
-        "--trust-remote-code",
+        "--max-num-batched-tokens", str(max_num_batched_tokens),
         "--gpu-memory-utilization", str(gpu_memory_utilization),
+        "--trust-remote-code",
+        "--reasoning-parser", REASONING_PARSER,
+        *(["--no-enable-prefix-caching"] if NO_ENABLE_PREFIX_CACHING else []),
+        "--speculative-config", SPECULATIVE_CONFIG,
+        "--compilation-config", COMPILATION_CONFIG,
+        "--additional-config", ADDITIONAL_CONFIG,
     ]
 
 
@@ -275,6 +288,7 @@ def start_vllm(
     port = args["port"]
     max_num_seqs = args["max_num_seqs"]
     max_model_len = args["max_model_len"]
+    max_num_batched_tokens = args["max_num_batched_tokens"]
     gpu_memory_utilization = args["gpu_memory_utilization"]
 
     # Free residual vllm processes and the service port before launching a new
@@ -291,7 +305,7 @@ def start_vllm(
 
     command = build_vllm_command(
         weight_path, model, dp, tp, port,
-        max_num_seqs, max_model_len, gpu_memory_utilization,
+        max_num_seqs, max_model_len, max_num_batched_tokens, gpu_memory_utilization,
     )
     logger.info("========== start vllm serve ==========")
     logger.info("START-VLLM-COMMAND: %s", shell_join(command))
@@ -380,6 +394,9 @@ def parse_args(argv: Iterable[str] | None = None) -> dict[str, Any]:
                         help="max num seqs (default 8)")
     parser.add_argument("--max-model-len", type=int, default=MAX_MODEL_LEN,
                         help="max model length (default 1024)")
+    parser.add_argument("--max-num-batched-tokens", type=int,
+                        default=MAX_NUM_BATCHED_TOKENS,
+                        help="max num batched tokens (default 8096)")
     parser.add_argument("--gpu-memory-utilization", type=float,
                         default=GPU_MEMORY_UTILIZATION,
                         help="GPU/NPU memory utilization (default 0.92)")
@@ -413,9 +430,10 @@ def main(argv: Iterable[str] | None = None) -> int:
     logger.info("CONFIG gloo-socket-ifname=%s", gloo_socket_ifname)
     logger.info("CONFIG log-file=%s result-file=%s", log_file, result_file)
     logger.info(
-        "CONFIG tp=%s port=%s max-num-seqs=%s max-model-len=%s gpu-memory-utilization=%s",
+        "CONFIG tp=%s port=%s max-num-seqs=%s max-model-len=%s "
+        "max-num-batched-tokens=%s gpu-memory-utilization=%s",
         args["tp"], port, args["max_num_seqs"], args["max_model_len"],
-        args["gpu_memory_utilization"],
+        args["max_num_batched_tokens"], args["gpu_memory_utilization"],
     )
 
     try:
